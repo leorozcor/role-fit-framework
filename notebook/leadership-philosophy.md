@@ -329,6 +329,18 @@ Calibration is not cynicism. It prevents founder-level commitment from being don
 
 ---
 
+## Coaching mandate and leadership altitude *(heuristics, proposed diagnostics)*
+
+A transformation role may primarily improve execution, product judgment, or the organisational conditions under which people make decisions. Agile and delivery coaching help teams execute and learn more effectively. Product coaching develops their ability to choose, test and revise product bets. Organisational transformation addresses leadership behaviour, funding, incentives and decision rights. These capabilities complement each other; they do not imply three mandatory roles or workstreams.
+
+Ask: *"When this coach succeeds, what will teams decide differently, what will they do faster, and what will management change? What should still work after the coach leaves?"* The answer helps locate the actual functional centre of gravity, the limiting condition and the mandate. An advisory coach need not own the decisions that an operating leader would own; accountability must match the authority and sponsorship available.
+
+Leadership altitude distinguishes responsibility for the product, for the people building it, and for the systems and incentives within which they operate. Titles and reporting spans are imperfect proxies. Ask: *"Which level of the system am I expected and authorised to change: the product, the people building it, or the system in which those people operate?"* Senior leaders can and should engage directly with product work when useful. The warning sign is persistently substituting work at a lower level for responsibilities at their own level.
+
+**Status:** proposed interview diagnostics, not a new scoring factor or an amendment to the frozen v6.2 framework. Use them to collect evidence for existing mandate, functional-centre-of-gravity and level-fit judgments; avoid counting the same evidence twice. Whether they improve prediction remains to be tested.
+
+**Provenance:** Luis Orozco's 2025 product leadership and PM development talk; the product-versus-agile coaching distinction was informed by a comparison attributed to Harri Pendolin (original wording not independently verified). The three-layer extension and interview diagnostics are ChatGPT-assisted editorial synthesis approved in November 2026. See the [public product operating model toolkit](https://github.com/leorozcor/product-operating-model-public) for the complementary transformation and diagnosis guidance. No original graphic or private source material is reproduced.
+
 ## Anchors and related reading
 
 - Eric Ries, *Incorruptible* (2026) — "financial gravity"; mission-locked governance. A developed vocabulary for the ownership-pressure hypothesis. *Caveat from reviewers: arguably idealistic about how implementable mission-locked structures are.*
