@@ -33,6 +33,8 @@ CVs list scope. Interviews should surface decisions. Ask for one decision they m
 
 A candidate who can only describe teams they led and transformations they "drove" has told you their scope, not their judgment.
 
+When the buyer cannot directly evaluate the expertise being purchased, examine the candidate's diagnostic questions, logical consistency, causal reasoning, conceptual foundations and ability to identify evidence that would change their recommendation. These are signals of judgment, not proof of competence. Framework fluency and confidence alone are insufficient.
+
 ## 4. Check how they handle the team they inherit
 
 Interim leaders often arrive after someone has been removed. Ask how they would earn the trust of a team loyal to their predecessor, which people they would protect, and what they would not change in the first month. The answer shows whether they lead through context or through control.
