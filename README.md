@@ -18,12 +18,20 @@ Folding these into one number corrupts all three. Most of the framework exists t
 
 A fourth judgment sits outside the scoring: **is this offer worth taking?** The offer-acceptance test is a separate instrument, with minimum terms written before any offer exists. The four run in a fixed order (framework section 0b) and none revises another: being wanted never makes an organization better.
 
+## Make this framework yours
+
+The framework was calibrated for its author: their values, circumstances, profession and the level of role they look for. The decision architecture (gates, three separate fits, the buyer map, offer acceptance) transfers to anyone; the calibration should not be inherited. [`framework/personalisation.md`](framework/personalisation.md) is a ten-area interview, usable with any capable AI assistant through [`prompts/personalise-framework.md`](prompts/personalise-framework.md), that builds your own: gates, factor definitions, weights, warning rules and a selection model, for a product manager, a salesperson, a marketer or anyone else.
+
+**Status:** the agent does not yet read a personal configuration. `/score` and the eval graders still use the original v6.2 weights and rules. Until that changes, the interview also generates a `search-profile.md` for the agent, and you score with your own weights by hand.
+
 ## What's here
 
 | Path | What it is |
 |---|---|
 | [`framework/framework.md`](framework/framework.md) | The framework (v6.2): principles, gates, the asymmetry lens, candidate fit, nine factors with diagnostics and interview probes, fear diagnostic, evidence rules, verdicts, and an anonymized calibration appendix. |
 | [`framework/scoring-sheet.md`](framework/scoring-sheet.md) | One-page sheet for scoring a role. Fill it in before re-reading the framework. |
+| [`framework/personalisation.md`](framework/personalisation.md) | Make the framework yours: the ten-area calibration interview, its invariants and how answers become a scoring configuration. |
+| [`prompts/personalise-framework.md`](prompts/personalise-framework.md) | Ready-to-use prompt for running that interview with an AI assistant. |
 | [`framework/offer-acceptance.md`](framework/offer-acceptance.md) | The offer-acceptance test: compensation, authority, sustainability, career capital, reversibility, and the cost of saying yes. |
 | [`hiring/judging-interim-product-leaders.md`](hiring/judging-interim-product-leaders.md) | The same logic turned around, for founders, CEOs and investors: how to judge a fractional or interim product leader. |
 | [`notebook/leadership-philosophy.md`](notebook/leadership-philosophy.md) | The explanatory side: cognitive ecology, fear and the centralization of judgment, urgency displacement, requisite variety, the profit formula, AI and the moving bottleneck. Ideas live here if they help thinking; they move into the framework only if they improve prediction. |
@@ -36,7 +44,7 @@ A fourth judgment sits outside the scoring: **is this offer worth taking?** The 
 ## Using the agent
 
 1. Copy `jobs-agent/` somewhere private.
-2. In `profile/`, copy each template to its real name and fill it in: `facts.md`, `search-profile.md`, `network.md`, `scan.json`, `decision-bank.md`. The `.gitignore` keeps all five out of version control.
+2. In `profile/`, copy each template to its real name and fill it in: `facts.md`, `search-profile.md`, `network.md`, `scan.json`, `decision-bank.md`. To build `search-profile.md` from your own calibration rather than by hand, run the [personalisation interview](framework/personalisation.md) first; it also produces `personal-calibration.md` and `scoring-config.json`. The `.gitignore` keeps all of these out of version control.
 3. Run `bin/jobs init`. For the optional JobsPipe radar, put `JOBSPIPE_API_KEY=...` in `jobs-agent/.env` (free key at [jobspipe.dev](https://jobspipe.dev/signup)).
 4. Open the folder in Claude Code and trust it, so `.claude/settings.json` applies.
 
