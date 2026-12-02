@@ -1,0 +1,66 @@
+{
+  "_comment": "Reference configuration: the original v6.2 defaults (weights, load-bearing set, thresholds, asymmetry upgrade), for regression testing a future configuration-aware engine. It does not yet specify every v6.2 behaviour, and the current agent does not read it. Status 'template' cannot score roles. Copy to scoring-config.json (git-ignored) and replace values from your own calibration interview. 'unknown' means not yet established, never 'no constraint'.",
+  "schema_version": 1,
+  "config_id": "reference-v6.2",
+  "revision": 0,
+  "status": "template",
+  "approved_on": null,
+  "frozen_until": { "date": null, "tagged_outcomes": null },
+
+  "gates": [
+    { "id": "pay_floor", "label": "Pay floor", "type": "pay", "status": "unknown",
+      "amount": null, "currency": null, "period": "month",
+      "counted_components": ["base_cash"],
+      "policies": {
+        "illiquid_equity_and_options": "not_counted",
+        "clears_only_at_top_of_band": "conditional_pass"
+      } },
+    { "id": "geography", "label": "Geography, travel and hours", "type": "text", "status": "unknown",
+      "rule": null },
+    { "id": "role_real", "label": "Role real, authorised, live and open to an external hire", "type": "standard", "status": "set" },
+    { "id": "no_dealbreakers", "label": "No ethical, reputational or structural dealbreakers", "type": "list", "status": "unknown",
+      "items": [] }
+  ],
+
+  "factors": [
+    { "id": "epistemic_fit",    "label": "Epistemic fit",                 "weight": 19, "load_bearing": true },
+    { "id": "translation_tax",  "label": "Translation tax",               "weight": 17, "load_bearing": true },
+    { "id": "political_safety", "label": "Political safety / belonging",  "weight": 14, "load_bearing": true },
+    { "id": "sustainability",   "label": "Sustainability",                "weight": 12, "load_bearing": true },
+    { "id": "mandate",          "label": "Mandate",                       "weight": 11, "load_bearing": false },
+    { "id": "learning_loops",   "label": "Learning loops",                "weight": 9,  "load_bearing": false },
+    { "id": "work_interest",    "label": "Work interest",                 "weight": 5,  "load_bearing": false },
+    { "id": "culture",          "label": "Culture / good faith",          "weight": 5,  "load_bearing": false },
+    { "id": "growth",           "label": "Growth & optionality",          "weight": 8,  "load_bearing": false }
+  ],
+
+  "load_bearing_rules": {
+    "warning_at_or_below": 4,
+    "presumptive_pass": { "count_at_or_below": 2, "threshold": 3 }
+  },
+
+  "combined_failure_rules": [],
+
+  "evidence_rules": {
+    "score_above_needs_demonstrated_or_strong_reported": 6
+  },
+
+  "asymmetry": {
+    "upgrade": { "from": "Viable", "to": "Strong", "requires_asymmetry": 2,
+                 "requires_factor": "mandate", "requires_score_at_least": 7 }
+  },
+
+  "identity": {
+    "status": "unknown",
+    "current_function": null,
+    "current_level": null,
+    "target_function": null,
+    "target_level": null,
+    "declared_transitions": []
+  },
+
+  "candidate_fit": {
+    "level_mismatch_caps_at": "Medium",
+    "selection_model": "provisional"
+  }
+}
