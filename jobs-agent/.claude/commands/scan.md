@@ -42,7 +42,7 @@ and `profile/network.md` once. Then for each row from
    say so in the gate note. Never guess an employer.
 5. **Buyer reality check** (framework 0b; it only removes roles): is the seat
    real and funded (live, not a pipeline posting), is there an identifiable
-   person who could hire, and is the archetype plainly different from his
+   person who could hire, and is the archetype plainly different from the candidate's
    recent career identity? An obvious no is a screen-out with the reason; a
    doubt goes into the `to_score` note.
 6. **Network:** does `profile/network.md` list anyone at this company? Copy
@@ -69,7 +69,7 @@ named in the title; the channel is the recruiter. Say so in the gate note: the
 next step is a call with the recruiter, not a cold application.
 
 **Watchlist rows** (source greenhouse, lever, ashby, recruitee, personio or
-teamtailor) come from companies he chose to watch. Their title filter is looser
+teamtailor) come from companies the candidate chose to watch. Their title filter is looser
 ("product" anywhere), so judge level carefully: an IC Senior PM seat is a
 level-cap question for `/score`, not an automatic screen-out, if the company is
 on the watchlist.
@@ -77,7 +77,7 @@ on the watchlist.
 Sources: `jobspipe` rows carry `flags.boards` (e.g. linkedin, teamtailor,
 greenhouse), the boards JobsPipe found the posting on. RSS rows carry the feed
 name as their source. Duunitori and LinkedIn are never scraped: their terms
-forbid it, and the account at risk would be his.
+forbid it, and the account at risk would be the candidate's.
 
 ## 3. Report
 

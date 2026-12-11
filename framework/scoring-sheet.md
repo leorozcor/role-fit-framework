@@ -2,11 +2,13 @@
 
 **Role:** ______________________  **Company:** ______________________  **Date:** __________
 
+**Configuration:** `______@__#____________` (from `bin/jobs config`; reference defaults if you have no personal configuration) ☐ Draft configuration — test scoring only, not a decision
+
 **Rule of use:** fill this in *before* re-reading the full framework. Consult the framework only to resolve a specific uncertainty, not to justify a number already chosen. Score when rested, not depleted.
 
 **Order (framework 0b):** cheap first screen → organizational fit → candidate fit and buyer map → pursuit decision → offer acceptance. Four judgments; none revises another. Being wanted never makes an organization better.
 
-**Buyer reality check (part of the cheap first screen — it only removes roles):** Seat real and funded? ☐ Someone identifiable who can hire? ☐ Archetype plainly different from my recent identity? ☐ ______
+**Buyer reality check (part of the cheap first screen — it only removes roles):** Seat real and funded? ☐ Someone identifiable who can hire? ☐ Archetype plainly different from my recent identity, and not a declared transition? ☐ ______
 
 ---
 
@@ -28,6 +30,7 @@
 
 Evidence: **A** = advertised · **R** = reported · **D** = demonstrated. Confidence: **H / M / L**.
 **Any score above 6 requires D or strong R. Advertised language alone caps a factor at 6.**
+*The rows below are the reference configuration. With a personal configuration, list its factors in its order, with its weights.*
 
 | # | Factor | W | Score | Ev | Conf | One line of evidence |
 |---|---|---|---|---|---|---|
@@ -43,7 +46,7 @@ Evidence: **A** = advertised · **R** = reported · **D** = demonstrated. Confid
 
 **Weighted total: ______**
 
-**Load-bearing check (1–4):** any ≤4 → warning. Two or more ≤3 → **presumptive Pass**, regardless of total.
+**Load-bearing check (reference: 1–4):** any at or below its threshold (reference: ≤4) → warning. The presumptive-Pass rule (reference: two or more ≤3) and any combined-failure rule in the configuration → **presumptive Pass**, regardless of total.
 Warnings fired: ______________________
 
 ---

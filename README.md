@@ -22,7 +22,7 @@ A fourth judgment sits outside the scoring: **is this offer worth taking?** The 
 
 The framework was calibrated for its author: their values, circumstances, profession and the level of role they look for. The decision architecture (gates, three separate fits, the buyer map, offer acceptance) transfers to anyone; the calibration should not be inherited. [`framework/personalisation.md`](framework/personalisation.md) is a ten-area interview, usable with any capable AI assistant through [`prompts/personalise-framework.md`](prompts/personalise-framework.md), that builds your own: gates, factor definitions, weights, warning rules and a selection model, for a product manager, a salesperson, a marketer or anyone else.
 
-**Status:** the agent does not yet read a personal configuration. `/score` and the eval graders still use the original v6.2 weights and rules. Until that changes, the interview also generates a `search-profile.md` for the agent, and you score with your own weights by hand.
+**Status:** the agent reads your configuration (`jobs-agent/profile/scoring-config.json`) once it is approved: `bin/jobs config` shows what is active, `/score` uses its gates, factors, weights and warning rules, every recorded score names the configuration revision that produced it, and the graders check sheets against the revision they name. With no configuration, the original defaults apply. The factor definitions and interview probes in the framework are still written for product leadership; your calibration holds your own meanings for them. A configuration that works mechanically has not been shown to predict anything for you.
 
 ## What's here
 

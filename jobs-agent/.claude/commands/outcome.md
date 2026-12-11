@@ -11,7 +11,7 @@ Record this outcome: $ARGUMENTS
 If the transition is refused, show the allowed ones and ask.
 
 For `rejected`, `closed` or `passed`, also tag the reason:
-`bin/jobs record <id> --reason <no-buyer|literal|archetype|level|compensation|mandate|veto|competitor|his-call|no-reply|unknown>`.
+`bin/jobs record <id> --reason <no-buyer|literal|archetype|level|compensation|mandate|veto|competitor|own-call|no-reply|unknown>`.
 `literal` only if the employer named the requirement or the evidence is
 recorded; otherwise `unknown`. Never guess a reason that wasn't given.
 
@@ -30,19 +30,19 @@ Apply the **outcome-update rule** from `CLAUDE.md`:
   mismatch? Say which, or say the reason is unknown. Do not guess a reason
   that wasn't given.
 
-If a person delivered the rejection, suggest one question for him to ask:
+If a person delivered the rejection, suggest one question for the candidate to ask:
 *"What did the person you chose have that I didn't, and would it have mattered
 if I'd had it?"* The answer separates non-recognition (evidence and advocacy can
 change it) from a different risk reduction (only a different buyer can).
 
 Write `runs/<id>/outcome.md` with: outcome, date, reason tag, stated reason (verbatim if
-given), what it says about how he is read, any new organizational evidence, and
+given), what it says about how the candidate is read, any new organizational evidence, and
 **a proposed one-line entry for the calibration appendix**. The agent does not
-edit `rules/` or `profile/`; the human pastes the line if he agrees.
+edit `rules/` or `profile/`; the human pastes the line if they agree.
 
 ## 3. If the outcome is `interviewing` at a late stage, or `offer`
 
-Ask for his **minimum acceptable terms** before any offer, and write them to
+Ask for the candidate's **minimum acceptable terms** before any offer, and write them to
 `runs/<id>/offer-acceptance.md` from `rules/offer-acceptance-template.md`. When an
 offer arrives, test it against those terms and the cost of saying yes. Never
 compare offers by organizational totals.

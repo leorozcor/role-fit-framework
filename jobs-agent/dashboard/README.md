@@ -60,7 +60,7 @@ dashboard/overrides.json ----+                                                (C
 | `scored` / `drafted` with verdict Pass, `passed` | Screened out | After a closer look |
 | `screened_out` | Screened out | At first look |
 | `rejected` | Rejected | After interviews if the role was ever `interviewing`, else at application |
-| `closed` | Closed | By `--reason`: `no-buyer` → role paused or pulled, `his-call` → my call, `no-reply` → no reply, anything else → outcome unknown |
+| `closed` | Closed | By `--reason`: `no-buyer` → role paused or pulled, `own-call` (formerly `his-call`) → my call, `no-reply` → no reply, anything else → outcome unknown |
 
 ### The dates file
 

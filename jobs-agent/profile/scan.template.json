@@ -1,10 +1,10 @@
 {
-  "_comment": "JobsPipe radar. Every job returned costs one credit (free tier: 1,000 once). Keep queries narrow: the scan is a radar for companies worth a warm approach, not a cold-application funnel. Field names verified against jobspipe-go and jobspipe-cli on 2026-10-15. RSS feeds are read as published; Duunitori and LinkedIn are not scraped (their terms forbid it): LinkedIn public postings arrive through JobsPipe, and Duunitori finds go in by hand with /score <url>.",
+  "_comment": "JobsPipe radar. Every job returned costs one credit (free tier: 1,000 once). Keep queries narrow: the scan is a radar for companies worth a warm approach, not a cold-application funnel. Field names verified against jobspipe-go and jobspipe-cli on 2026-10-15. RSS feeds are read as published; Duunitori and LinkedIn are not scraped (their terms forbid it): LinkedIn public postings arrive through JobsPipe, and Duunitori finds go in by hand with /score <url>. The values below are the author's example (product leadership in one country plus remote in neighbouring ones, including a local-language title): replace the titles, country codes and title filters with your own.",
   "page_size": 50,
   "max_results_per_query": 100,
   "queries": [
     {
-      "name": "finland-product-leadership",
+      "name": "home-country-leadership",
       "filters": {
         "job_title_or": [
           "head of product",

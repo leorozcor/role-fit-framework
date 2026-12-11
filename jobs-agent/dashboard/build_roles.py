@@ -69,7 +69,7 @@ for v in PROC.values():
     v.sort(key=lambda r: int(r.get('cycle') or 1))
 PD = {k: v[-1] for k, v in PROC.items()}  # the latest cycle describes the role now
 
-CLOSED = {'no-reply': 'No reply', 'no-buyer': 'Role paused or pulled', 'his-call': 'My call'}
+CLOSED = {'no-reply': 'No reply', 'no-buyer': 'Role paused or pulled', 'own-call': 'My call', 'his-call': 'My call'}
 
 c = sqlite3.connect(a.db)
 rows = []

@@ -40,7 +40,8 @@ def main() -> int:
         if not parsed.is_v62:
             skipped["reconstructed / not a v6.2 sheet"] += 1
             continue
-        s, findings = sheet_grader.grade(text, (r / "application.md").exists())
+        cfg = sheet_grader.scoring_config.for_assessment(parsed.config_ref)
+        s, findings = sheet_grader.grade(text, (r / "application.md").exists(), cfg)
         graded.append(r.name)
         for f in findings:
             by_rule[(f.rule, f.severity)] += 1

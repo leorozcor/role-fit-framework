@@ -105,7 +105,7 @@ def main() -> int:
 
     # 3. Reasons.
     reasons = Counter(r["outcome_reason"] for r in rows if r.get("outcome_reason"))
-    tagged_selection = sum(n for k, n in reasons.items() if k not in ("his-call", "no-reply", "no-buyer"))
+    tagged_selection = sum(n for k, n in reasons.items() if k not in ("own-call", "his-call", "no-reply", "no-buyer"))
     out += ["", "## 3. Why processes ended", "",
             ", ".join(f"{k}: {n}" for k, n in reasons.most_common()), "",
             f"Ended by the employer with a tag: {tagged_selection}, of which `unknown`: {reasons.get('unknown', 0)}."]

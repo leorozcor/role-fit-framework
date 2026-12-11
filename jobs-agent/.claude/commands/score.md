@@ -1,5 +1,5 @@
 ---
-description: Score one role against the v6.2 framework (gates, nine factors, asymmetry, candidate fit, channel) — no drafting
+description: Score one role against the framework and the active scoring configuration (gates, factors, asymmetry, candidate fit, channel) — no drafting
 argument-hint: <job id | path to JD file | URL | pasted JD>
 ---
 
@@ -20,17 +20,21 @@ Note the job id. Everything for this role goes in `runs/<id>/`.
 
 ## 1. Score
 
-Follow `CLAUDE.md` Steps 1 (including the buyer reality check), 2, 2b, 2c,
+Run `bin/jobs config` first and follow `CLAUDE.md` Step 0: it decides which
+configuration scores this role, or stops the score if the configuration may not
+score real roles. Then follow Steps 1 (including the buyer reality check), 2, 2b, 2c,
 2c-bis (buyer map: veto holders, proof threshold, urgency, process cost), 2d, 3
 and 5 exactly, using
 `rules/framework-v6.2.md`, `rules/scoring-sheet-template.md`,
-`profile/search-profile.md`, `profile/facts.md` and `profile/network.md`.
+`profile/search-profile.md`, `profile/facts.md` and `profile/network.md`, plus
+`profile/scoring-config.json` and `profile/personal-calibration.md` if they exist.
+Put the configuration reference from `bin/jobs config` at the top of the sheet.
 
 - **A gate fails:** write `runs/<id>/sheet.md` with the failed gate and one
   sentence, then `bin/jobs record <id> --verdict Pass --gate-note "<gate: reason>" --status screened_out`. Stop.
 - Otherwise write the filled sheet to `runs/<id>/sheet.md`. Compute the
   weighted total with arithmetic you actually run (Bash `python3 -c`), not in
-  your head. Weights must sum to 100.
+  your head, with the configuration's weights. Weights must sum to 100.
 - Record it:
   `bin/jobs record <id> --verdict <V> --org-total <x.x> --asymmetry <0|1|2> --candidate <H/M/L> --channel <C> [--advocate "Name"] [--gate-note "<unresolved gate and its question>"] --status scored`
 
@@ -40,7 +44,7 @@ Lead with any UNRESOLVED gate and its question. Then: verdict, total, warnings
 fired, asymmetry, candidate fit with the selection-critical requirement, channel
 strength, and the action from the channel-decision matrix in one line. Then
 the proof threshold in one sentence: what evidence would let this buyer choose
-him over the literal-match CV, and whether `profile/decision-bank.md` has it.
+the candidate over the literal-match CV, and whether `profile/decision-bank.md` has it.
 If the action would be a cold application, check the cold rule (Strong, or
 Viable × High when cheap). An invitation later never promotes the rating.
 
