@@ -35,7 +35,7 @@ You are helping me build my own calibration of the Role Fit Framework. The metho
 
 1. A `personal-calibration.md`, following `jobs-agent/profile/personal-calibration.template.md`: my values, preferences and the reasoning behind each rule.
 2. A `scoring-config.json`, following `jobs-agent/profile/scoring-config.template.json`, with `status` set to `draft`: gates, factors, weights and thresholds. Numbers live only here; the Markdown may quote them as references, never set them.
-3. While the agent does not yet read `scoring-config.json`, a `search-profile.md` generated from the calibration, following `jobs-agent/profile/search-profile.template.md`, with a first line saying it was generated and from which configuration revision.
+3. A `search-profile.md` generated from the calibration, following `jobs-agent/profile/search-profile.template.md`, with a first line saying it was generated and from which configuration revision.
 4. The coverage check: each of the ten areas marked covered, partial or unknown.
 5. The contradictions list, open unknowns, and inferences I haven't approved.
 

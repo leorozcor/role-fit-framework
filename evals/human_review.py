@@ -40,7 +40,9 @@ def findings():
     for r in sorted(p for p in (AGENT / "runs").iterdir() if p.is_dir()):
         sp = r / "sheet.md"
         if sp.exists() and sheet_grader.parse(sp.read_text()).is_v62:
-            for f in sheet_grader.grade(sp.read_text(), (r / "application.md").exists())[1]:
+            text = sp.read_text()
+            cfg = sheet_grader.scoring_config.for_assessment(sheet_grader.parse(text).config_ref)
+            for f in sheet_grader.grade(text, (r / "application.md").exists(), cfg)[1]:
                 yield ("runs", r.name + "/sheet.md", f)
         ap = r / "application.md"
         if ap.exists():

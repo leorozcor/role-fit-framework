@@ -26,11 +26,11 @@ No people search tools are available or wanted here. Do not browse LinkedIn.
 
 For the best one or two paths:
 
-- **The ask**, three or four sentences, in his own voice (plain and direct,
+- **The ask**, three or four sentences, in the candidate's own voice (plain and direct,
   no corporate filler). Ask for a specific thing:
   a word with the hiring manager, or 20 minutes on what the seat really needs.
 - **The forwardable paragraph**: two or three sentences the contact can paste
-  to the hiring team, saying why his background fits *this* role's problem.
+  to the hiring team, saying why the candidate's background fits *this* role's problem.
   Every claim inside `profile/facts.md`. If the sheet found a
   selection-critical gap, the paragraph names what transfers; it does not hide
   the gap.

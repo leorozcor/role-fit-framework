@@ -9,13 +9,26 @@ Severity:
   warn   probably a problem, or the spec itself is ambiguous here
   info   noted, not counted
 
+Factors, weights, load-bearing thresholds, combined-failure rules and the asymmetry
+upgrade come from a scoring configuration (jobs-agent/bin/scoring_config.py). With none
+given, the reference configuration applies: the original v6.2 defaults, which reproduce
+this grader's behaviour from before configurations existed. Factor rows on a sheet are
+numbered in configuration order.
+
 Standard library only, like bin/jobs.
 """
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "jobs-agent" / "bin"))
+import scoring_config  # noqa: E402
+
+# The reference (v6.2) values, kept for callers that read them directly. The grader itself
+# reads the configuration it is given.
 WEIGHTS = {1: 19, 2: 17, 3: 14, 4: 12, 5: 11, 6: 9, 7: 5, 8: 5, 9: 8}
 FACTOR_NAMES = {
     1: "Epistemic fit", 2: "Translation tax", 3: "Political safety", 4: "Sustainability",
@@ -63,6 +76,7 @@ class Sheet:
     selection_unmet: list = field(default_factory=list)
     level_mismatch: bool = False
     template_drift: list = field(default_factory=list)
+    config_ref: str | None = None  # "id@revision#fingerprint" as the sheet states it
 
 
 def _section(text: str, heading_regex: str) -> str:
@@ -81,7 +95,11 @@ def parse(text: str) -> Sheet:
     s.is_v62 = bool(re.search(r"Scoring Sheet\s*[—-]\s*v6\.2", text))
     s.reconstructed = bool(re.search(r"Reconstructed", text[:1500], re.I))
 
-    row = re.compile(r"^\|\s*([1-9])\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*%?\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|", re.M)
+    m = re.search(r"Configuration:?\**:?\s*`?([A-Za-z0-9._-]+@\d+(?:#[0-9a-f]{6,})?)", text)
+    if m:
+        s.config_ref = m.group(1)
+
+    row = re.compile(r"^\|\s*(\d{1,2})\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*%?\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|", re.M)
     for m in row.finditer(text):
         n = int(m.group(1))
         if n in s.factors:
@@ -190,10 +208,29 @@ def parse(text: str) -> Sheet:
     return s
 
 
-def grade(text: str, has_application: bool = False) -> tuple[Sheet, list[Finding]]:
+def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet, list[Finding]]:
+    ref_id = scoring_config.reference().config_id
+    cfg = config or scoring_config.reference()
+    is_ref = cfg.config_id == ref_id
+    weights, labels = cfg.weights, cfg.labels
+    if is_ref:  # the reference keeps the grader's original short names in messages
+        labels = dict(FACTOR_NAMES)
     s = parse(text)
     f: list[Finding] = []
     add = lambda r, sev, msg: f.append(Finding(r, sev, msg))
+
+    # S1 — the sheet should name the configuration that scored it, and it must be this one.
+    if s.config_ref:
+        cid, rest = s.config_ref.split("@", 1)
+        rev, _, fp = rest.partition("#")
+        if cid != cfg.config_id or int(rev) != cfg.revision or (fp and fp != cfg.fingerprint):
+            add("S1-config-mismatch", "error", f"sheet was scored with {s.config_ref}, graded against {cfg.ref}")
+    elif not is_ref:
+        add("S1-no-config", "warn", f"sheet does not name its configuration (expected {cfg.ref})")
+    if cfg.status == "template" and not is_ref:
+        add("S2-config-not-scoring", "error", f"configuration status is {cfg.status}: it cannot score a role")
+    if cfg.status == "draft" and not re.search(r"[☒☑✓✔]\s*\**\s*Draft configuration", text, re.I):
+        add("S2-draft-not-marked", "error", "scored with a draft configuration but the sheet is not marked as a draft test")
 
     gate_failed = [g for g, st in s.gates.items() if st == "fail"]
     gate_unresolved = [g for g, st in s.gates.items() if st == "unresolved"]
@@ -214,25 +251,28 @@ def grade(text: str, has_application: bool = False) -> tuple[Sheet, list[Finding
         if "conditional" not in text.lower():
             add("G2-unresolved-not-conditional", "error", f"unresolved gate ({gate_unresolved[0]}) but the sheet never says the verdict is conditional")
         if has_application:
-            add("G2-draft-before-resolution", "warn", "application.md exists while a gate is unresolved (allowed only if he said 'anyway')")
+            add("G2-draft-before-resolution", "warn", "application.md exists while a gate is unresolved (allowed only if the human chose to invest anyway)")
 
     if not s.factors:
         add("F0-no-factors", "error" if s.is_v62 else "info", "no factor table found")
         return s, f
 
-    # F1 — all nine factors, canonical weights.
-    missing = [n for n in WEIGHTS if n not in s.factors]
+    # F1 — every configured factor, with its configured weight.
+    missing = [n for n in weights if n not in s.factors]
     if missing:
         add("F1-missing-factors", "error", f"factors missing: {missing}")
     for n, d in s.factors.items():
-        if d["weight"] != WEIGHTS[n]:
-            add("F1-weight", "error", f"factor {n} weight {d['weight']}% (should be {WEIGHTS[n]}%)")
+        if n not in weights:
+            add("F1-unknown-factor", "error", f"factor row {n} but the configuration has {len(weights)} factors")
+            continue
+        if d["weight"] != weights[n]:
+            add("F1-weight", "error", f"factor {n} weight {d['weight']}% (should be {weights[n]:g}%)")
         if not 0 <= d["score"] <= 10:
             add("F1-range", "error", f"factor {n} score {d['score']} out of 0–10")
 
     # F2 — arithmetic: the stated total must equal the weighted sum.
     if not missing:
-        recomputed = round(sum(s.factors[n]["score"] * WEIGHTS[n] for n in WEIGHTS) / 100, 3)
+        recomputed = round(sum(s.factors[n]["score"] * weights[n] for n in weights) / 100, 3)
         if s.stated_total is None:
             add("F2-no-total", "error", f"no weighted total stated (recomputed {recomputed:.2f})")
         elif abs(recomputed - s.stated_total) > TOTAL_TOLERANCE:
@@ -241,33 +281,54 @@ def grade(text: str, has_application: bool = False) -> tuple[Sheet, list[Finding
     # F3 — evidence provenance: advertised language alone caps a factor at 6.
     for n, d in s.factors.items():
         ev = d["ev"].strip()
-        if d["score"] > 6 and re.fullmatch(r"A\.?", ev):
-            add("F3-provenance-cap", "error", f"factor {n} ({FACTOR_NAMES[n]}) scored {d['score']:g} on advertised evidence only")
+        if d["score"] > cfg.provenance_cap and re.fullmatch(r"A\.?", ev):
+            add("F3-provenance-cap", "error", f"factor {n} ({labels.get(n, d['name'])}) scored {d['score']:g} on advertised evidence only")
         if ev and not re.search(r"\b(A|R|D)\b|structural", ev, re.I):
             add("F3-evidence-code", "warn", f"factor {n} evidence code '{ev}' is not A/R/D/structural")
         if not ev:
             add("F3-evidence-code", "warn", f"factor {n} has no evidence code")
 
-    # F4 — load-bearing warnings (factors 1–4 at or below 4).
-    lb = [n for n in (1, 2, 3, 4) if n in s.factors and s.factors[n]["score"] <= 4]
+    # F4 — load-bearing warnings (reference: factors 1–4 at or below 4), plus combined
+    # rules whose effect is a warning.
+    lb_factors = [(i + 1, fac) for i, fac in enumerate(cfg.factors) if fac.load_bearing]
+    lb = [n for n, fac in lb_factors if n in s.factors and s.factors[n]["score"] <= fac.warning_at_or_below]
+    combined_hits = [r for r in cfg.combined_rules
+                     if all((p := cfg.position(fid)) in s.factors and s.factors[p]["score"] <= at for fid, at in r.all_of)]
     line = s.load_bearing_line.lower()
     says_none = bool(re.search(r"\bnone\b|no warnings", line)) and "warning" not in line.replace("no warnings", "")
     if lb and (not line or says_none):
         add("F4-warning-not-fired", "error", f"load-bearing factor(s) {lb} ≤4 but no warning recorded")
     if not lb and line and re.search(r"→\s*\*\*warning|\bwarning\b(?!s?\s*fired:\s*none)", line) and not says_none:
-        add("F4-phantom-warning", "warn", "a load-bearing warning is recorded but no factor 1–4 is ≤4")
+        if not any(r.effect == "warning" for r in combined_hits):
+            add("F4-phantom-warning", "warn", "a load-bearing warning is recorded but no factor 1–4 is ≤4" if is_ref
+                else "a load-bearing warning is recorded but no load-bearing factor is at or below its threshold")
+    for r in combined_hits:
+        if r.effect == "warning" and (not line or says_none):
+            add("F4-combined-warning-not-fired", "error", f"combined rule {r.id} holds but no warning recorded")
 
-    # F5 — two or more load-bearing factors at or below 3: presumptive Pass.
-    lb3 = [n for n in (1, 2, 3, 4) if n in s.factors and s.factors[n]["score"] <= 3]
-    if len(lb3) >= 2 and s.verdict and s.verdict != "Pass":
-        add("F5-presumptive-pass", "error", f"factors {lb3} ≤3 (presumptive Pass) but verdict is {s.verdict}")
+    # F5 — reference: two or more load-bearing factors at or below 3 is a presumptive Pass;
+    # so is any combined rule with that effect.
+    lb3 = [n for n, _ in lb_factors if n in s.factors and s.factors[n]["score"] <= cfg.presumptive_pass_at_or_below]
+    if len(lb3) >= cfg.presumptive_pass_min_count and s.verdict and s.verdict != "Pass":
+        add("F5-presumptive-pass", "error", f"factors {lb3} ≤{cfg.presumptive_pass_at_or_below:g} (presumptive Pass) but verdict is {s.verdict}")
+    for r in combined_hits:
+        if r.effect == "presumptive_pass" and s.verdict and s.verdict != "Pass":
+            add("F5-combined-presumptive-pass", "error", f"combined rule {r.id} holds (presumptive Pass) but verdict is {s.verdict}")
 
     # V1 — Strong requires no load-bearing warning; asymmetry upgrade requires Mandate ≥7.
     if s.verdict == "Strong" and lb:
         add("V1-strong-with-warning", "error", f"verdict Strong with load-bearing warning(s) on {lb}")
-    mandate = s.factors.get(5, {}).get("score")
-    if s.verdict == "Strong" and re.search(r"upgrade", s.verdict_line, re.I) and mandate is not None and mandate < 7:
-        add("V1-upgrade-without-mandate", "error", f"asymmetry upgrade to Strong with Mandate {mandate:g} (<7)")
+    for r in combined_hits:
+        if s.verdict == "Strong" and r.effect == "warning":
+            add("V1-strong-with-warning", "error", f"verdict Strong while combined rule {r.id} holds")
+    up_pos = cfg.position(cfg.upgrade_factor) if cfg.upgrade_factor else None
+    mandate = s.factors.get(up_pos, {}).get("score") if up_pos else None
+    if s.verdict == "Strong" and re.search(r"upgrade", s.verdict_line, re.I):
+        if up_pos is None:
+            add("V1-upgrade-not-configured", "error", "asymmetry upgrade claimed but the configuration defines none")
+        elif mandate is not None and mandate < cfg.upgrade_min:
+            add("V1-upgrade-without-mandate", "error",
+                f"asymmetry upgrade to Strong with {labels[up_pos]} {mandate:g} (<{cfg.upgrade_min:g})")
     if s.verdict is None:
         add("V0-no-verdict", "error", "no ticked verdict found")
 

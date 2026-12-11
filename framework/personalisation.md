@@ -6,7 +6,7 @@ You do not need to read the framework first. An AI assistant interviews you abou
 
 We are not giving you someone else's scoring model. We are giving you a method for discovering your own.
 
-> **Status.** This is the personalisation interview and its output format. The scoring agent in `jobs-agent/` does **not yet read** a personal configuration: `/score` and the evaluation graders still use the original weights and rules in `framework/framework.md`. Until that changes, use your calibration to score roles by hand with `framework/scoring-sheet.md`, substituting your own factors, weights and rules.
+> **Status.** The scoring agent in `jobs-agent/` reads `profile/scoring-config.json` when it exists: `bin/jobs config` shows which configuration is active and whether it may score real roles, `/score` uses its gates, factors, weights and rules, and the sheet grader checks sheets against it. Without one, the reference configuration (the original defaults) applies. Two things still follow the original author's profession: the factor definitions and interview probes in `framework/framework.md` are written for product leadership, so `personal-calibration.md` is where your own meanings and probes live. Whether the scores predict anything for you is untested: see section 4.
 
 ---
 
@@ -176,7 +176,7 @@ At the end, each of the ten areas is marked **covered**, **partial** or **unknow
 | Superseded | Kept unchanged, to interpret assessments made with it. |
 
 ### Approve and freeze
-You approve the configuration. It gets an identifier, a revision and a date, and is frozen until a set date or number of tagged outcomes. Every assessment records the configuration revision it used, so a later change never makes old sheets look wrong.
+You approve the configuration. It gets an identifier, a revision and a date, and is frozen until a set date or number of tagged outcomes. Every assessment records the configuration revision it used (`id@revision#fingerprint`), so a later change never makes old sheets look wrong. Before you change an approved configuration, copy it to `jobs-agent/profile/configs/<config_id>@<revision>.json` with its status set to `superseded`, then raise the revision in the new one. The graders judge each old sheet by the revision it names.
 
 ### Where each kind of information lives
 
@@ -189,7 +189,7 @@ You approve the configuration. It gets an identifier, a revision and a date, and
 | Relationships and advocacy | `network.md` |
 | Recruitment outcomes | the tracker (`bin/jobs`) |
 
-`personal-calibration.md` may quote a number from the configuration for readability, marked as a reference, but never sets one. Until the agent reads the configuration, the interview also fills the existing `search-profile.md` the agent uses today, marked as generated from the calibration: edit the calibration, then regenerate it.
+`personal-calibration.md` may quote a number from the configuration for readability, marked as a reference, but never sets one. The agent still reads `search-profile.md` for the avoid list, spikes and standing principles, so the interview generates it from the calibration, marked as generated: edit the calibration, then regenerate it. Where the two differ, the configuration wins.
 
 ---
 

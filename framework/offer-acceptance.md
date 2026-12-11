@@ -20,7 +20,7 @@ organizational scores to choose between offers.*
 | Gate | Status | Evidence / unresolved question |
 |---|---|---|
 | Compensation | PASS / FAIL / UNRESOLVED | |
-| Helsinki-compatible geography | PASS / FAIL / UNRESOLVED | |
+| Geography compatible with your gate | PASS / FAIL / UNRESOLVED | |
 | Real, funded and authorized mandate | PASS / FAIL / UNRESOLVED | |
 | No ethical or structural dealbreakers | PASS / FAIL / UNRESOLVED | |
 

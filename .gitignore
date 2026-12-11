@@ -10,6 +10,7 @@ jobs-agent/profile/scan.json
 jobs-agent/profile/decision-bank.md
 jobs-agent/profile/personal-calibration.md
 jobs-agent/profile/scoring-config.json
+jobs-agent/profile/configs/
 jobs-agent/data/
 jobs-agent/dashboard/overrides.json
 jobs-agent/.env

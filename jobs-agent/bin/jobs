@@ -29,6 +29,8 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
+import scoring_config  # same folder: the configuration that defines the scoring rules
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RUNS = ROOT / "runs"
@@ -50,7 +52,7 @@ API_BASE = os.environ.get("JOBSPIPE_API_BASE", "https://api.jobspipe.dev")
 # interviewing in process
 # offer        offer received
 # rejected     they said no
-# passed       he said no
+# passed       the candidate said no
 # closed       the world took it away (posting gone, role filled, paused)
 
 STATUSES = [
@@ -90,10 +92,13 @@ REASONS = {
     "mandate": "mandate or structure not real (title without belief)",
     "veto": "someone with veto power blocked it (owners, location policy)",
     "competitor": "another candidate already ahead, internal or late-stage",
-    "his-call": "he passed (gate, avoid list, fit)",
+    "own-call": "the candidate passed (gate, avoid list, fit)",
     "no-reply": "no response at all",
     "unknown": "reason not known",
 }
+
+# Older databases and dashboards used "his-call"; it is read as "own-call".
+REASON_ALIASES = {"his-call": "own-call"}
 
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS jobs (
@@ -122,6 +127,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     gate_note     TEXT,
     notes         TEXT,
     outcome_reason TEXT,
+    config_ref    TEXT,
     first_seen    TEXT NOT NULL,
     updated_at    TEXT NOT NULL
 );
@@ -164,6 +170,9 @@ def connect() -> sqlite3.Connection:
     cols = {r[1] for r in con.execute("PRAGMA table_info(jobs)")}
     if "outcome_reason" not in cols:  # databases created before 30.10.2026
         con.execute("ALTER TABLE jobs ADD COLUMN outcome_reason TEXT")
+        con.commit()
+    if "config_ref" not in cols:  # databases created before personal scoring configurations
+        con.execute("ALTER TABLE jobs ADD COLUMN config_ref TEXT")
         con.commit()
     return con
 
@@ -323,6 +332,11 @@ def cmd_record(args):
         if not 0 <= args.org_total <= 10:
             die("org total must be between 0 and 10")
         fields["org_total"] = args.org_total
+        # Every organizational score names the configuration that produced it, so a later
+        # change of weights never makes an old score look wrong.
+        fields["config_ref"] = args.config_ref or active_config().ref
+    elif args.config_ref is not None:
+        fields["config_ref"] = args.config_ref
     if args.asymmetry is not None:
         fields["asymmetry"] = args.asymmetry
     if args.candidate is not None:
@@ -342,7 +356,7 @@ def cmd_record(args):
     if args.has_jd:
         fields["has_jd"] = 1
     if args.reason is not None:
-        fields["outcome_reason"] = args.reason
+        fields["outcome_reason"] = REASON_ALIASES.get(args.reason, args.reason)
     if not fields and not args.status:
         if not args.note:
             die("nothing to record")
@@ -362,6 +376,37 @@ def cmd_record(args):
         cmd_set(args)
     else:
         print(f"{job['id']}: recorded")
+
+
+def active_config() -> "scoring_config.Config":
+    try:
+        return scoring_config.active()
+    except scoring_config.ConfigError as e:
+        die(f"profile/scoring-config.json: {e}")
+
+
+def cmd_config(args):
+    """Show the active scoring configuration and whether it may score real roles."""
+    c = active_config()
+    src = c.path.relative_to(ROOT) if c.path else "?"
+    print(f"{c.ref}  status={c.status}  from {src}")
+    for i, f in enumerate(c.factors, 1):
+        lb = f"  load-bearing, warning at <={f.warning_at_or_below:g}" if f.load_bearing else ""
+        print(f"  {i:>2}. {f.label} [{f.id}]  {f.weight:g}%{lb}")
+    print(f"  presumptive Pass: {c.presumptive_pass_min_count}+ load-bearing at <={c.presumptive_pass_at_or_below:g}")
+    for r in c.combined_rules:
+        print(f"  combined rule {r.id}: " + " and ".join(f"{fid} <={at:g}" for fid, at in r.all_of) + f" -> {r.effect}")
+    if c.upgrade_factor:
+        print(f"  asymmetry upgrade needs {c.upgrade_factor} >={c.upgrade_min:g}")
+    if c.config_id == scoring_config.reference().config_id:
+        print("Reference configuration (the framework's original defaults). Calibrate your own with framework/personalisation.md.")
+    elif c.can_score_real_roles:
+        print("Approved: may score real roles.")
+    else:
+        print("May not score real roles yet:")
+        for p in c.problems:
+            print(f"  - {p}")
+        sys.exit(1 if args.check else 0)
 
 
 def row_line(r: sqlite3.Row) -> str:
@@ -432,8 +477,9 @@ def cmd_board(args):
         out.append("")
     # Why processes ended: the calibration the selection model is tested against.
     ended = con.execute(
-        "SELECT outcome_reason, count(*) n FROM jobs WHERE status IN ('rejected','closed') "
-        "GROUP BY outcome_reason ORDER BY n DESC").fetchall()
+        "SELECT CASE outcome_reason WHEN 'his-call' THEN 'own-call' ELSE outcome_reason END AS outcome_reason, "
+        "count(*) n FROM jobs WHERE status IN ('rejected','closed') "
+        "GROUP BY 1 ORDER BY n DESC").fetchall()
     if ended:
         tally = ", ".join(f"{r['outcome_reason'] or 'untagged'}: {r['n']}" for r in ended)
         out.append(f"**Why rejected or closed roles ended:** {tally}")
@@ -1177,7 +1223,8 @@ def main(argv=None):
     r.add_argument("--gate-note")
     r.add_argument("--notes")
     r.add_argument("--has-jd", action="store_true", help="mark that the JD has been pasted into jd.md")
-    r.add_argument("--reason", choices=list(REASONS),
+    r.add_argument("--config-ref", help="configuration that produced the score (default: the active one, when --org-total is given)")
+    r.add_argument("--reason", choices=list(REASONS) + list(REASON_ALIASES),
                    help="why a process ended: " + "; ".join(f"{k} = {v}" for k, v in REASONS.items()))
     r.add_argument("--status", help="also move to this status")
     r.add_argument("--note", help="note for the status change")
@@ -1186,6 +1233,10 @@ def main(argv=None):
     c = sub.add_parser("cvcheck", help="check a CV's dates against profile/facts.md before sending")
     c.add_argument("file", help="CV as .pdf (needs pdftotext), .docx, .md or .txt")
     c.set_defaults(fn=cmd_cvcheck)
+
+    cf = sub.add_parser("config", help="show the active scoring configuration and whether it may score real roles")
+    cf.add_argument("--check", action="store_true", help="exit 1 if a personal configuration may not score real roles")
+    cf.set_defaults(fn=cmd_config)
 
     b = sub.add_parser("board", help="print the board and write data/board.md")
     b.add_argument("--days", type=int, default=14, help="how far back to list closed roles")
