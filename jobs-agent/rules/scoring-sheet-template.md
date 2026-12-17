@@ -8,11 +8,15 @@
 
 **Order (framework 0b):** cheap first screen → organizational fit → candidate fit and buyer map → pursuit decision → offer acceptance. Four judgments; none revises another. Being wanted never makes an organization better.
 
-**Buyer reality check (part of the cheap first screen — it only removes roles):** Seat real and funded? ☐ Someone identifiable who can hire? ☐ Archetype plainly different from my recent identity, and not a declared transition? ☐ ______
+**Buyer reality check (part of the cheap first screen — it only removes roles):** Seat real and funded? ☐ Someone identifiable who can hire? ☐ Work fits my recent identity or a previously declared transition? ☐ ______
 
 ---
 
-## Gates — all four must pass
+## Gates — check each one
+
+Use one row per gate in your configuration. These four are the reference example.
+For an explicit `none`, tick Pass and note the absence of a constraint.
+For missing evidence, tick Unresolved and give the question.
 
 | | Pass | Unresolved | Fail | Note / question that resolves it |
 |---|---|---|---|---|

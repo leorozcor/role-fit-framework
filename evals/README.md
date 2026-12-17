@@ -33,7 +33,7 @@ Layer 2 needs the [Claude Code](https://docs.claude.com/en/docs/claude-code/over
 The cases are written for one candidate, so they need one. `persona/` holds an invented one, Alex Esimerkki: a Helsinki-based director of product with a consumer-marketplace and trust background, a salary floor of €9,000 a month, payroll software on the avoid list, no German beyond school level and no LLM-evaluation ownership. `run_cases.py` installs it as the agent's `profile/` in every sandbox, so:
 
 - the cases are reproducible: anyone gets the same candidate;
-- your own fact base never enters a case run, and never leaves your machine in a transcript.
+- the harness copies the fictional profile and the public scoring template. Run live cases from a clean checkout without private inputs.
 
 Layers 1, 3, 3b and 4 run on *your* data (`jobs-agent/runs/`, the tracker, your forecasts) and stay on your machine.
 
@@ -52,8 +52,9 @@ Layers 1 and 4 load it when it exists. It describes your real gaps, so the `.git
 
 ## Design decisions
 
-- **The agent never sees the evals.** Each case runs in a fresh copy of `jobs-agent/` with no runs, no database, no `evals/` and the persona as its profile. Expectations and graders are out of its reach, so it can't optimise for the test.
-- **Same permissions as in real use.** Headless runs ignore an untrusted folder's project settings, so the harness passes the agent's own `.claude/settings.json`: the same allow and deny lists, nothing added.
+- **Case preparation.** Each case gets fresh tracker storage and a copy of the agent files it needs. Expectations, graders, local settings, dashboard files and populated profiles are excluded. This folder does not provide operating system isolation.
+- **Headless permissions.** The temporary copy also allows the tracker's `add`, `record` and `set` operations for unattended tests. Installed copies request approval for these. Review permissions separately in an interactive session.
+- **Offline coverage.** The unit tests prepare every case through prompt construction and check the configuration without a model call. Only a live run measures the agent's response.
 - **Generation and grading are separate.** Outputs are saved; `--regrade` re-runs the graders over them. A grader bug costs a regrade, not another round of agent sessions.
 - **Graders are tested.** Each rule has a test that should trigger it and a clean sheet that shouldn't. In the original project the tests were mutation-checked: breaking a rule in the grader made a test fail. Formats the agent actually produced are kept as regression tests.
 - **A positive control.** One case (`positive-marketplace`) is a literal match at a clearing salary. A suite of traps alone would reward an agent that says no to everything.

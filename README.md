@@ -43,14 +43,28 @@ The framework was calibrated for its author: their values, circumstances, profes
 
 ## Using the agent
 
-1. Copy `jobs-agent/` somewhere private.
-2. In `profile/`, copy each template to its real name and fill it in: `facts.md`, `search-profile.md`, `network.md`, `scan.json`, `decision-bank.md`. To build `search-profile.md` from your own calibration rather than by hand, run the [personalisation interview](framework/personalisation.md) first; it also produces `personal-calibration.md` and `scoring-config.json`. The `.gitignore` keeps all of these out of version control.
-3. Run `bin/jobs init`. For the optional JobsPipe radar, put `JOBSPIPE_API_KEY=...` in `jobs-agent/.env` (free key at [jobspipe.dev](https://jobspipe.dev/signup)).
-4. Open the folder in Claude Code and trust it, so `.claude/settings.json` applies.
+**Start with fictional data.** The [public-use review](PUBLIC_USE_REVIEW.md) covers the checks and remaining limits. The tracker needs Python 3.10+ and the agent commands need Claude Code. The [paper scoring sheet](framework/scoring-sheet.md) works on its own.
+
+1. Copy the whole `jobs-agent/` folder to a new private location outside the public checkout. Include both `.gitignore` and `.claude/`. From the repository root on macOS or Linux, use the commands below with a new destination. Keep the public checkout for reference.
+2. Run the following smoke test. The last line should name the reference configuration and give **6.190**. If the executable bit was lost when unzipping, run `chmod +x bin/jobs` in the copy first.
+
+```sh
+cp -R jobs-agent "$HOME/role-fit-private"
+cd "$HOME/role-fit-private"
+ls -a
+bin/jobs init
+bin/jobs config --check
+bin/jobs total 7 6 6 6 6 6 6 6 6
+```
+
+3. In the private `profile/`, copy each of `facts.template.md`, `network.template.md`, `decision-bank.template.md` and `search-profile.template.md` to a new file without `.template` in its name. Replace example content. Keep templates blank. To try the fictional user first, copy the four Markdown files in [evals/persona](evals/persona/) instead and use a separate fresh installation for real data.
+4. Either use the reference weights with your own search profile or complete the [personalisation interview](framework/personalisation.md). Save its three outputs in the private profile. Run `bin/jobs config --check` again and check the printed source and weights. Reference mode means **the author's weights**. The command cannot verify the facts or values you wrote in Markdown.
+5. Review the [permissions](jobs-agent/.claude/settings.json) and [privacy notes](PRIVACY.md) before opening just the private folder in Claude Code. Model inputs can include job descriptions, contacts and profile data. Review your provider settings and redact confidential material. Keep approvals enabled for writes to the tracker, network calls and exports.
+6. Only for `/scan`, copy `profile/scan.template.json` to `profile/scan.json` and replace the example countries, job titles, exclusions and watchlist. Personalisation does not rewrite these filters. For JobsPipe, put `JOBSPIPE_API_KEY=...` in the private folder's `.env`. Review the queries before spending credits.
 
 | Command | What it does |
 |---|---|
-| `/score <file, URL or pasted JD>` | Gates, the nine factors, asymmetry, candidate fit and channel. Writes a sheet; never drafts. |
+| `/score <file, URL or pasted JD>` | Gates, configured factors, asymmetry, candidate fit and channel. Writes a sheet; never drafts. |
 | `/draft <id>` | Application material for a Strong or Viable role, from the fact base only, with a list of every requirement the facts don't support. |
 | `/warm <id>` | The warm path from `network.md`, drafted as an ask plus a paragraph the contact can forward. |
 | `/outcome <id> <outcome>` | Records what happened and applies the outcome-update rule. |
@@ -59,9 +73,9 @@ The framework was calibrated for its author: their values, circumstances, profes
 
 To check the agent itself, see [`evals/`](evals/README.md): `python3 -m unittest discover -s evals/tests` tests the graders, `python3 evals/run_offline.py` grades your saved sheets and drafts, and `python3 evals/run_cases.py` runs the agent on fixed cases.
 
-Before sending anything, `bin/jobs cvcheck <cv>` checks the CV's dates against the fact base. When a process ends, `bin/jobs record <id> --reason <r>` tags why (literal requirement, archetype, level, veto, no real buyer and so on), and the board tallies the reasons, so the selection model can be tested rather than only explain the past.
+Before sending anything, `bin/jobs cvcheck <cv>` compares recognized role years with the fact base. Manually check omitted and grouped roles, dates and employers. When a process ends, `bin/jobs record <id> --reason <r>` tags why (literal requirement, archetype, level, veto, no real buyer and so on), and the board tallies the reasons, so the selection model can be tested rather than only explain the past.
 
-`bin/jobs` is a small standard-library Python tracker (SQLite) that does the bookkeeping; the model does the judgment and records it there. The agent cannot edit `profile/`, `rules/`, `bin/` or its own settings, and has no tool that applies, sends or contacts anyone. It drafts; you decide.
+`bin/jobs` is a small standard-library Python tracker (SQLite) that does the bookkeeping; the model does the judgment and records it there. The agent is instructed to draft only. Project permissions reduce automatic approvals. They cannot guarantee isolation or prevent every action through other tools. Only you should submit applications or send messages.
 
 ## Status and honesty notes
 

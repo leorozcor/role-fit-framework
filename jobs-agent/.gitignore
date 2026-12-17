@@ -1,0 +1,22 @@
+# This file must travel with a standalone copy of jobs-agent/.
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+__pycache__/
+/.claude/settings.local.json
+/profile/*
+!/profile/*.template.md
+!/profile/*.template.json
+/runs/*
+!/runs/.gitkeep
+/data/
+/inbox/
+/journal/
+/seed/
+/dashboard/overrides.json
+/dashboard/process-dates.csv
+/dashboard/roles.json
+/dashboard/preview.html

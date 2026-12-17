@@ -1,20 +1,26 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bin/jobs *)",
-      "Bash(python3 -c *)",
-      "Bash(pandoc *)",
-      "Bash(grep *)",
-      "Read(**)",
-      "Edit(runs/**)",
-      "WebFetch"
+      "Bash(bin/jobs config)",
+      "Bash(bin/jobs config --check)",
+      "Bash(bin/jobs total *)",
+      "Bash(bin/jobs show *)",
+      "Bash(bin/jobs list *)",
+      "Read(./profile/**)",
+      "Read(./rules/**)",
+      "Read(./inbox/**)",
+      "Read(./runs/**)",
+      "Edit(./runs/**)"
     ],
     "deny": [
-      "Edit(profile/**)",
-      "Edit(rules/**)",
-      "Edit(bin/**)",
-      "Edit(.claude/**)",
-      "Read(.env)"
+      "Edit(./profile/**)",
+      "Edit(./rules/**)",
+      "Edit(./bin/**)",
+      "Edit(./.claude/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)"
     ]
   }
 }

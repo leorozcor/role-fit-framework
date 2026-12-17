@@ -1,6 +1,6 @@
 # Prompt: personalise the Role Fit Framework
 
-*Paste this into any capable AI assistant together with `framework/personalisation.md`, `framework/framework.md` and, optionally, your CV. Before you start, choose one past work experience to keep in reserve, and don't mention it until the assistant asks for it at the test step.*
+*Paste this into any capable AI assistant together with `framework/personalisation.md`, `framework/framework.md` and the scoring-config, personal-calibration and search-profile templates from `jobs-agent/profile/`. Share only information you are comfortable sending to that provider. A redacted summary of your experience is enough. Before you start, choose one past work experience to keep in reserve, and don't mention it until the assistant asks for it at the test step.*
 
 ---
 
@@ -45,6 +45,7 @@ You are helping me build my own calibration of the Role Fit Framework. The metho
 2. Ask me for the facts of my reserved experience, without my overall judgment of it. Score it with the locked draft and show the result.
 3. Only then ask how the experience actually felt, and compare.
 4. If they differ, explain why. Propose a revision only if it has a rationale that stands without this case, and say that the case is no longer held out once it has informed a revision. Never tune the configuration just to make the case pass.
-5. Ask me to review, change and approve. Approval requires no gates left unknown and a freeze I choose (a date or a number of tagged outcomes). Then set `status` to `approved`, fill in `revision` and `approved_on`, and regenerate `search-profile.md`.
+5. Choose a short `config_id` using letters, digits, dot, underscore or hyphen. Keep the role reality gate. For each gate use `unknown` until answered, `set` with its values, or `none` for an explicitly absent constraint. Fill in the current and target functions and levels before setting identity status to `set`. Use YYYY-MM-DD dates.
+6. Ask me to review, change and approve. Approval requires no gates left unknown and a freeze I choose (a date or a number of tagged outcomes). Then set `status` to `approved`, fill in `revision` and `approved_on`, and regenerate `search-profile.md`.
 
 Remind me that these files are private. They belong in `jobs-agent/profile/` and must not be committed.

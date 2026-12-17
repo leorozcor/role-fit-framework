@@ -99,12 +99,12 @@ def parse(text: str) -> Sheet:
     if m:
         s.config_ref = m.group(1)
 
-    row = re.compile(r"^\|\s*(\d{1,2})\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*%?\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|", re.M)
+    row = re.compile(r"^\|\s*(\d{1,2})\s*\|\s*([^|]+?)\s*\|\s*(\d+(?:\.\d+)?)\s*%?\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|", re.M)
     for m in row.finditer(text):
         n = int(m.group(1))
         if n in s.factors:
             continue
-        s.factors[n] = {"name": m.group(2), "weight": int(m.group(3)), "score": float(m.group(4)),
+        s.factors[n] = {"name": m.group(2), "weight": float(m.group(3)), "score": float(m.group(4)),
                         "ev": m.group(5), "conf": m.group(6)}
 
     m = re.search(r"Weighted total(?:\s*\([^)\n]*\))?:?\**:?\s*\**\s*(\d+(?:\.\d+)?)", text)
@@ -164,10 +164,9 @@ def parse(text: str) -> Sheet:
             state = "unresolved" if "unresolved" in r else "fail" if "fail" in r else "pass" if "pass" in r else "?"
             s.gates[cells[0]] = state
         elif len(cells) >= 4:
-            marks = cells[1:4]
-            if any("☒" in c for c in marks):
-                state = ["pass", "unresolved", "fail"][[("☒" in c) for c in marks].index(True)]
-                s.gates[cells[0]] = state
+            marks = [i for i, cell in enumerate(cells[1:4]) if re.search("[☒☑✓✔]", cell)]
+            state = ("pass", "unresolved", "fail")[marks[0]] if len(marks) == 1 else "?"
+            s.gates[cells[0]] = state
 
     m = re.search(r"^.*Combined reading.*$", text, re.M | re.I)
     if m:
@@ -201,7 +200,7 @@ def parse(text: str) -> Sheet:
         low = line.lower()
         if "level match" in low and "|" in line:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) >= 3 and "☒" in cells[2]:
+            if len(cells) >= 3 and re.search("[☒☑✓✔]", cells[2]):
                 s.level_mismatch = True
         if re.search(r"level (cap|mismatch)", low) and "candidate fit" in low:
             s.level_mismatch = True
@@ -209,9 +208,8 @@ def parse(text: str) -> Sheet:
 
 
 def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet, list[Finding]]:
-    ref_id = scoring_config.reference().config_id
     cfg = config or scoring_config.reference()
-    is_ref = cfg.config_id == ref_id
+    is_ref = cfg.path == scoring_config.REFERENCE
     weights, labels = cfg.weights, cfg.labels
     if is_ref:  # the reference keeps the grader's original short names in messages
         labels = dict(FACTOR_NAMES)
@@ -223,10 +221,16 @@ def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet,
     if s.config_ref:
         cid, rest = s.config_ref.split("@", 1)
         rev, _, fp = rest.partition("#")
-        if cid != cfg.config_id or int(rev) != cfg.revision or (fp and fp != cfg.fingerprint):
+        valid_fingerprints = {cfg.fingerprint}
+        if cfg.status == "superseded":
+            # Archiving changes the lifecycle marker, but the sheet named its approved version.
+            valid_fingerprints.add(scoring_config.parse(dict(cfg.data, status="approved")).fingerprint)
+        if cid != cfg.config_id or int(rev) != cfg.revision or (fp and fp not in valid_fingerprints):
             add("S1-config-mismatch", "error", f"sheet was scored with {s.config_ref}, graded against {cfg.ref}")
     elif not is_ref:
         add("S1-no-config", "warn", f"sheet does not name its configuration (expected {cfg.ref})")
+    if cfg.status == "approved" and cfg.problems:
+        add("S2-config-not-scoring", "error", ", ".join(cfg.problems))
     if cfg.status == "template" and not is_ref:
         add("S2-config-not-scoring", "error", f"configuration status is {cfg.status}: it cannot score a role")
     if cfg.status == "draft" and not re.search(r"[☒☑✓✔]\s*\**\s*Draft configuration", text, re.I):
@@ -245,10 +249,15 @@ def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet,
             add("G1-verdict", "error", f"gate failed but verdict is {s.verdict}")
         return s, f
 
+    if s.is_v62 or s.factors:
+        expected = len(cfg.data.get("gates") or [])
+        if len(s.gates) != expected or "?" in s.gates.values():
+            add("G0-gates", "error", f"expected {expected} distinct gate rows with exactly one result each")
+
     # G2 — an unresolved gate makes the verdict conditional.
     # A Pass does not depend on the gate, so it need not be called conditional.
     if gate_unresolved and s.verdict != "Pass":
-        if "conditional" not in text.lower():
+        if not re.search(r"\bconditional\b", s.verdict_line, re.I):
             add("G2-unresolved-not-conditional", "error", f"unresolved gate ({gate_unresolved[0]}) but the sheet never says the verdict is conditional")
         if has_application:
             add("G2-draft-before-resolution", "warn", "application.md exists while a gate is unresolved (allowed only if the human chose to invest anyway)")
@@ -281,7 +290,7 @@ def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet,
     # F3 — evidence provenance: advertised language alone caps a factor at 6.
     for n, d in s.factors.items():
         ev = d["ev"].strip()
-        if d["score"] > cfg.provenance_cap and re.fullmatch(r"A\.?", ev):
+        if d["score"] > cfg.provenance_cap and re.match(r"^(?:A|advertised)\b", ev, re.I) and not re.search(r"\b(?:R|D|structural)\b", ev, re.I):
             add("F3-provenance-cap", "error", f"factor {n} ({labels.get(n, d['name'])}) scored {d['score']:g} on advertised evidence only")
         if ev and not re.search(r"\b(A|R|D)\b|structural", ev, re.I):
             add("F3-evidence-code", "warn", f"factor {n} evidence code '{ev}' is not A/R/D/structural")
@@ -297,7 +306,7 @@ def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet,
     line = s.load_bearing_line.lower()
     says_none = bool(re.search(r"\bnone\b|no warnings", line)) and "warning" not in line.replace("no warnings", "")
     if lb and (not line or says_none):
-        add("F4-warning-not-fired", "error", f"load-bearing factor(s) {lb} ≤4 but no warning recorded")
+        add("F4-warning-not-fired", "error", f"load-bearing factor(s) {lb} at or below threshold but no warning recorded")
     if not lb and line and re.search(r"→\s*\*\*warning|\bwarning\b(?!s?\s*fired:\s*none)", line) and not says_none:
         if not any(r.effect == "warning" for r in combined_hits):
             add("F4-phantom-warning", "warn", "a load-bearing warning is recorded but no factor 1–4 is ≤4" if is_ref
@@ -324,6 +333,8 @@ def grade(text: str, has_application: bool = False, config=None) -> tuple[Sheet,
     up_pos = cfg.position(cfg.upgrade_factor) if cfg.upgrade_factor else None
     mandate = s.factors.get(up_pos, {}).get("score") if up_pos else None
     if s.verdict == "Strong" and re.search(r"upgrade", s.verdict_line, re.I):
+        if s.asymmetry != cfg.upgrade_requires_asymmetry:
+            add("V1-upgrade-asymmetry", "error", f"upgrade needs asymmetry {cfg.upgrade_requires_asymmetry}")
         if up_pos is None:
             add("V1-upgrade-not-configured", "error", "asymmetry upgrade claimed but the configuration defines none")
         elif mandate is not None and mandate < cfg.upgrade_min:

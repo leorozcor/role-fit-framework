@@ -49,7 +49,8 @@ If `pandoc` is available: `pandoc runs/<id>/application.md -o runs/<id>/applicat
 `bin/jobs set <id> drafted`
 
 Ask which CV file the candidate will attach and run `bin/jobs cvcheck <file>`. A date
-mismatch with `profile/facts.md` blocks the send: report it first.
+mismatch blocks sending. Missing or grouped roles need manual review. If the
+check fails, is incomplete or cannot run, report that first and never claim a match.
 
 Report: the path to the draft, the cvcheck result, the unsupported-requirements list in full, and
 the one thing the human should check first. Remind the candidate that applying is their

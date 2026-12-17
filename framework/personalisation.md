@@ -175,6 +175,10 @@ At the end, each of the ten areas is marked **covered**, **partial** or **unknow
 | Approved | Can score real opportunities. Requires no unknown gates and an agreed freeze. |
 | Superseded | Kept unchanged, to interpret assessments made with it. |
 
+### Check your configuration
+
+Keep the four gate IDs from the template. Adapt their meanings and add any extra gates. Use `set` with actual values, `unknown` when you have yet to decide, and `none` only when you explicitly have no constraint. The role reality check always applies. For a list gate with no constraints, use `none` instead of an empty list marked `set`. Fill in both functions and both levels before marking identity `set`. Use a short identifier with letters, digits, dot, hyphen or underscore. Run `bin/jobs config --check` in the private agent folder after approval.
+
 ### Approve and freeze
 You approve the configuration. It gets an identifier, a revision and a date, and is frozen until a set date or number of tagged outcomes. Every assessment records the configuration revision it used (`id@revision#fingerprint`), so a later change never makes old sheets look wrong. Before you change an approved configuration, copy it to `jobs-agent/profile/configs/<config_id>@<revision>.json` with its status set to `superseded`, then raise the revision in the new one. The graders judge each old sheet by the revision it names.
 

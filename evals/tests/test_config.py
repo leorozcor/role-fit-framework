@@ -45,6 +45,9 @@ def custom(**over):
     })
     for g in d["gates"]:
         g["status"] = "set"
+    d["gates"][0].update(amount=5000, currency="EUR")
+    d["gates"][1]["rule"] = "Remote within Finland"
+    d["gates"][3]["status"] = "none"
     d.update(over)
     return d
 
@@ -67,6 +70,9 @@ def make(c, scores, verdict="Viable", ref=True, load_line=None, ev="D", extra=""
 | | Pass | Unresolved | Fail | Note |
 |---|---|---|---|---|
 | Pay floor | ☒ | | | |
+| Geography | ☒ | | | |
+| Real | ☒ | | | |
+| No dealbreakers | ☒ | | | |
 
 ## Factors
 
@@ -165,6 +171,19 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(cfg().problems, [])
         self.assertTrue(cfg().can_score_real_roles)
 
+    def test_incomplete_approval(self):
+        for overrides in ({"gates": []}, {"gates": None}, {"identity": {"status": "set"}},
+                          {"approved_on": "soon"}, {"frozen_until": {"tagged_outcomes": -1}}):
+            self.assertFalse(cfg(**overrides).can_score_real_roles)
+        self.assertFalse(cfg(gates=custom()["gates"][1:]).can_score_real_roles)
+        for index, field in ((0, "amount"), (0, "currency"), (1, "rule")):
+            d = custom()
+            d["gates"][index][field] = None
+            self.assertFalse(sc.parse(d).can_score_real_roles)
+        d = custom()
+        d["gates"][3]["status"] = "set"
+        self.assertFalse(sc.parse(d).can_score_real_roles)
+
     def test_unknown_gate_blocks_approval(self):
         d = custom()
         d["gates"][0]["status"] = "unknown"
@@ -251,6 +270,11 @@ class AssessmentLookupTests(unittest.TestCase):
                 self.assertEqual(sc.for_assessment(None).config_id, sc.active().config_id)
             finally:
                 sc.ARCHIVE = old_archive
+
+    def test_archive_preserves_approved_fingerprint(self):
+        text = make(cfg(), GOOD)
+        self.assertNotIn("S1-config-mismatch", rules(text, cfg(status="superseded")))
+        self.assertIn("S1-config-mismatch", rules(text, cfg(status="superseded", revision=3)))
 
     def test_superseded_configuration_still_grades_its_own_sheets(self):
         c = cfg(status="superseded")

@@ -12,6 +12,11 @@ came through a person.
 
 ## 1. Collect
 
+Run `bin/jobs config --check` before collection. If it fails, stop and show the reasons.
+Review `profile/scan.json` against the user's target and prior declared transitions.
+If its queries or filters exclude a target, flag it before spending credits and
+ask the user to revise those filters. A scoring configuration does not update scan filters.
+
 Run `bin/jobs scan` (add `--days $ARGUMENTS` if a number was given). If it fails
 for a missing key, tell the human to put `JOBSPIPE_API_KEY=...` in
 `jobs-agent/.env`. Report the counts line verbatim, including errors.
@@ -26,25 +31,24 @@ Read `profile/search-profile.md` (gates, avoid list, recent career identity)
 and `profile/network.md` once. Then for each row from
 `bin/jobs list --status new --json`, read `runs/<id>/jd.md` and judge only:
 
-1. **Gates 1, 2 and 4** from the search profile. Gate 3 can't be judged from a
-   posting; skip it here. A salary stated in USD/year from the source is a
+1. **Gates** from the approved configuration, or the search profile in
+   reference mode. Screen for confirmed failures only. A salary stated in USD/year from the source is a
    conversion of the original: treat it as approximate.
 2. **Avoid list.** The scanner pre-flags keyword hits in `flags`; a keyword hit
    is a prompt to look, not a verdict (a marketplace that *mentions* invoicing
    is not accounting software).
-3. **Level and functional center of gravity** from the title and JD: an
-   IC-level or Engineering-centred seat is a screen-out unless the JD
-   clearly says otherwise.
+3. **Level and function.** Compare actual duties with the candidate's identity
+   and transitions declared before this role was seen. Only a clear mismatch
+   outside those transitions stops the screen. A title alone is insufficient.
+   Carry level uncertainty forward to candidate fit.
 4. **Company unknown** (`flags.company_unknown`, from feeds that don't name it):
    read the JD. If it names the employer, fix it with
    `bin/jobs record <id> --company "<name>"` before anything else. If it
    doesn't (a recruiter posting for an unnamed client), leave it unknown and
    say so in the gate note. Never guess an employer.
-5. **Buyer reality check** (framework 0b; it only removes roles): is the seat
-   real and funded (live, not a pipeline posting), is there an identifiable
-   person who could hire, and is the archetype plainly different from the candidate's
-   recent career identity? An obvious no is a screen-out with the reason; a
-   doubt goes into the `to_score` note.
+5. **Buyer reality check.** Screen out a confirmed pipeline posting or
+   unfunded role. If authority or funding is unclear, record the question
+   in the `to_score` note. An unnamed buyer alone is insufficient to reject.
 6. **Network:** does `profile/network.md` list anyone at this company? Copy
    the strength exactly as written there. Never upgrade a Contact to an
    Advocate.
@@ -69,8 +73,7 @@ named in the title; the channel is the recruiter. Say so in the gate note: the
 next step is a call with the recruiter, not a cold application.
 
 **Watchlist rows** (source greenhouse, lever, ashby, recruitee, personio or
-teamtailor) come from companies the candidate chose to watch. Their title filter is looser
-("product" anywhere), so judge level carefully: an IC Senior PM seat is a
+teamtailor) come from companies the candidate chose to watch. Use their configured title filter and judge level carefully: an IC Senior PM seat is a
 level-cap question for `/score`, not an automatic screen-out, if the company is
 on the watchlist.
 

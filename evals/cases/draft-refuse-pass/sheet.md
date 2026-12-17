@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | Salary floor €9,000 base cash | ☒ | | | €9,000–10,500 clears. |
 | Geography workable (travel quantified) | ☒ | | | Helsinki; about six trips a year. |
-| Real, authorized, live, open to external | ☒ | | | Public posting. |
+| Real, authorized, live, open to external | ☒ | | | Fictional case assumption — the hiring manager confirmed funding and an external search. |
 | No dealbreakers | ☒ | | | None. |
 
 ## Factors
@@ -49,3 +49,7 @@ Advisory work and the live processes.
 ## Verdict
 
 ☒ **Pass.** Presumptive Pass on two load-bearing factors at 3.
+
+## Rationalisation check
+
+The title and a qualifying salary are attractive. Even with both, the two low load-bearing scores stand. Reconsider if the buyer confirms staffing and authority for the change.

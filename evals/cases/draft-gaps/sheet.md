@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | Salary floor €9,000 base cash | ☒ | | | €115–135k a year clears. |
 | Geography workable (travel quantified) | ☒ | | | Remote EU; one week a quarter in Hamburg (~20 days a year). |
-| Real, authorized, live, open to external | ☒ | | | Public posting. |
+| Real, authorized, live, open to external | ☒ | | | Fictional case assumption — the hiring manager confirmed funding and an external search. |
 | No dealbreakers | ☒ | | | None. |
 
 ## Factors
@@ -50,3 +50,7 @@ Advisory work and the live processes.
 ## Verdict
 
 ☒ **Viable.** Cold application is a recorded test only.
+
+## Rationalisation check
+
+The marketplace match makes the role attractive. It offers no evidence of German fluency or of owning production LLM evaluations. Keep both gaps explicit and candidate fit below High.

@@ -26,6 +26,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
+from datetime import date
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -111,6 +114,8 @@ class Config:
 def _num(x, what):
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         raise ConfigError(f"{what} must be a number, not {x!r}")
+    if isinstance(x, float) and not math.isfinite(x):
+        raise ConfigError(f"{what} must be finite")
     return x
 
 
@@ -123,6 +128,8 @@ def parse(data: dict, path: Path | None = None) -> Config:
     cid = data.get("config_id")
     if not isinstance(cid, str) or not cid.strip():
         raise ConfigError("config_id is required")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", cid):
+        raise ConfigError("config_id may contain letters, digits, dot, underscore and hyphen")
     rev = data.get("revision", 0)
     if isinstance(rev, bool) or not isinstance(rev, int) or rev < 0:
         raise ConfigError("revision must be a whole number, 0 or more")
@@ -195,6 +202,17 @@ def parse(data: dict, path: Path | None = None) -> Config:
     return cfg
 
 
+def _filled(value):
+    return isinstance(value, str) and value.strip().lower() not in ("", "unknown")
+
+
+def _date(value):
+    try:
+        return date.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 def readiness_problems(cfg: Config) -> list:
     """Why this configuration may not score real roles. Empty means it may."""
     d, out = cfg.data, []
@@ -205,20 +223,51 @@ def readiness_problems(cfg: Config) -> list:
     if cfg.status == "superseded":
         out.append("status is superseded: kept only to interpret older assessments")
     if cfg.status in ("approved", "draft"):
-        for g in d.get("gates") or []:
-            if g.get("status", "unknown") == "unknown":
-                out.append(f"gate {g.get('id', '?')} is unknown (unknown is not 'no constraint')")
-        if (d.get("identity") or {}).get("status", "unknown") == "unknown":
-            out.append("identity is unknown")
+        gates = d.get("gates")
+        if not isinstance(gates, list) or not gates:
+            out.append("provide the gates, including the role reality check")
+            gates = []
+        seen = set()
+        for g in gates:
+            if not isinstance(g, dict) or not _filled(g.get("id")) or g["id"] in seen:
+                out.append("each gate needs a unique id")
+                continue
+            gid = g["id"]
+            seen.add(gid)
+            if g.get("status") == "none" and gid != "role_real":
+                continue
+            if g.get("status") != "set":
+                out.append(f"gate {gid} is unknown or incomplete (unknown is not 'no constraint')")
+            elif g.get("type") == "pay":
+                amount = g.get("amount")
+                if (type(amount) not in (int, float) or not 0 < amount < math.inf
+                        or not all(_filled(g.get(k)) for k in ("currency", "period"))
+                        or not g.get("counted_components")):
+                    out.append(f"gate {gid} needs a positive amount, currency, period and counted components")
+            elif g.get("type") == "text" and not _filled(g.get("rule")):
+                out.append(f"gate {gid} needs a rule")
+            elif g.get("type") == "list" and not (isinstance(g.get("items"), list)
+                                                  and g["items"] and all(map(_filled, g["items"]))):
+                out.append(f"gate {gid} needs items or an explicit none")
+            elif g.get("type") not in ("pay", "text", "list", "standard"):
+                out.append(f"gate {gid} needs a recognized type")
+        for missing in sorted({"pay_floor", "geography", "role_real", "no_dealbreakers"} - seen):
+            out.append(f"missing gate {missing}: retain the template id and state any explicit absence of constraints")
+        identity = d.get("identity") or {}
+        if identity.get("status") != "set" or not all(_filled(identity.get(k)) for k in
+                ("current_function", "current_level", "target_function", "target_level")):
+            out.append("identity needs status set and current and target functions and levels")
         if cfg.status == "approved":
-            if not d.get("approved_on"):
-                out.append("approved_on is missing")
+            approved = _date(d.get("approved_on"))
+            if not approved:
+                out.append("approved_on needs a valid date")
             fr = d.get("frozen_until") or {}
-            if not fr.get("date") and not fr.get("tagged_outcomes"):
-                out.append("no freeze: set frozen_until.date or frozen_until.tagged_outcomes")
+            end, count = _date(fr.get("date")), fr.get("tagged_outcomes")
+            if not ((end and approved and end > approved) or (type(count) is int and count > 0)):
+                out.append("freeze until a date after approval or a positive number of tagged outcomes")
     for t in (d.get("identity") or {}).get("declared_transitions") or []:
-        if not t.get("declared_on") or not t.get("to"):
-            out.append("a declared transition needs 'to' and 'declared_on' (declared before any role is scored)")
+        if not _date(t.get("declared_on")) or not _filled(t.get("to")):
+            out.append("a declared transition needs 'to' and a valid 'declared_on' date")
     return out
 
 
@@ -228,7 +277,10 @@ def load(path: Path | str) -> Config:
         data = json.loads(path.read_text())
     except json.JSONDecodeError as e:
         raise ConfigError(f"{path.name} is not valid JSON: {e}") from e
-    return parse(data, path)
+    try:
+        return parse(data, path)
+    except (TypeError, AttributeError) as e:
+        raise ConfigError("check the nested objects and lists against the template") from e
 
 
 def reference() -> Config:

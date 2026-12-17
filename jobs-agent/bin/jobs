@@ -303,7 +303,11 @@ def cmd_add(args):
 def cmd_set(args):
     con = connect()
     job = find_job(con, args.job)
-    target = args.status
+    change_status(con, job, args.status, args.note)
+    con.commit()
+
+
+def change_status(con, job, target, note):
     if target not in STATUSES:
         die(f"unknown status '{target}'. Valid: {', '.join(STATUSES)}")
     if target == job["status"]:
@@ -313,12 +317,11 @@ def cmd_set(args):
     if target not in allowed:
         die(f"{job['id']}: {job['status']} -> {target} not allowed. From {job['status']}: "
             f"{', '.join(sorted(allowed)) or 'nothing'}")
-    if job["status"] in TERMINAL and not args.note:
+    if job["status"] in TERMINAL and not note:
         die("reopening needs --note naming the new evidence. "
             "A thin board is not evidence that a passed role has become better.")
     con.execute("UPDATE jobs SET status = ?, updated_at = ? WHERE id = ?", (target, now(), job["id"]))
-    log_event(con, job["id"], job["status"], target, args.note)
-    con.commit()
+    log_event(con, job["id"], job["status"], target, note)
     print(f"{job['id']}: {job['status']} -> {target}")
 
 
@@ -326,17 +329,22 @@ def cmd_record(args):
     con = connect()
     job = find_job(con, args.job)
     fields = {}
+    scoring = any(value is not None for value in
+                  (args.org_total, args.verdict, args.asymmetry, args.candidate, args.config_ref))
+    if scoring:
+        cfg = active_config()
+        if cfg.path != scoring_config.REFERENCE and not cfg.can_score_real_roles:
+            die("Cannot record a score. Run bin/jobs config --check and complete approval first.")
+        if args.config_ref is not None and args.config_ref != cfg.ref:
+            die(f"configuration changed: check the score against {cfg.ref} before recording")
+        if args.org_total is not None or args.config_ref is not None:
+            fields["config_ref"] = cfg.ref
     if args.verdict is not None:
         fields["verdict"] = args.verdict
     if args.org_total is not None:
         if not 0 <= args.org_total <= 10:
             die("org total must be between 0 and 10")
         fields["org_total"] = args.org_total
-        # Every organizational score names the configuration that produced it, so a later
-        # change of weights never makes an old score look wrong.
-        fields["config_ref"] = args.config_ref or active_config().ref
-    elif args.config_ref is not None:
-        fields["config_ref"] = args.config_ref
     if args.asymmetry is not None:
         fields["asymmetry"] = args.asymmetry
     if args.candidate is not None:
@@ -370,11 +378,10 @@ def cmd_record(args):
         con.execute(f"UPDATE jobs SET {sets} WHERE id = ?", (*fields.values(), job["id"]))
         log_event(con, job["id"], job["status"], job["status"],
                   "recorded " + ", ".join(f"{k}={v}" for k, v in fields.items() if k != "updated_at"))
-    con.commit()
     if args.status:
-        args.job, args.note = job["id"], args.note
-        cmd_set(args)
-    else:
+        change_status(con, job, args.status, args.note)
+    con.commit()
+    if not args.status:
         print(f"{job['id']}: recorded")
 
 
@@ -383,6 +390,14 @@ def active_config() -> "scoring_config.Config":
         return scoring_config.active()
     except scoring_config.ConfigError as e:
         die(f"profile/scoring-config.json: {e}")
+
+
+def cmd_total(args):
+    cfg = active_config()
+    if len(args.scores) != len(cfg.factors) or any(not 0 <= x <= 10 for x in args.scores):
+        die(f"expected {len(cfg.factors)} scores from 0 to 10, in configuration order")
+    total = sum(f.weight * x for f, x in zip(cfg.factors, args.scores)) / 100
+    print(f"{cfg.ref} weighted total: {total:.3f}")
 
 
 def cmd_config(args):
@@ -398,7 +413,7 @@ def cmd_config(args):
         print(f"  combined rule {r.id}: " + " and ".join(f"{fid} <={at:g}" for fid, at in r.all_of) + f" -> {r.effect}")
     if c.upgrade_factor:
         print(f"  asymmetry upgrade needs {c.upgrade_factor} >={c.upgrade_min:g}")
-    if c.config_id == scoring_config.reference().config_id:
+    if c.path == scoring_config.REFERENCE:
         print("Reference configuration (the framework's original defaults). Calibrate your own with framework/personalisation.md.")
     elif c.can_score_real_roles:
         print("Approved: may score real roles.")
@@ -574,8 +589,11 @@ def cmd_cvcheck(args):
     lines = cv_text(path).splitlines()
     # A lumped block ("Earlier roles 6/2001 - 3/2016") covers older roles without naming them.
     lumps = [m for l in lines if _LUMP.search(l) for m in [_RANGE.search(l)] if m]
-    problems = 0
-    for role in fact_roles():
+    roles = fact_roles()
+    if not roles:
+        die("No role dates parsed from facts.md. Check its ### headings and review the CV manually.")
+    problems = unverified = 0
+    for role in roles:
         label = " / ".join(role["names"])
         want = f"{role['start']}–{role['end'] or 'open'}"
         hit = None
@@ -586,8 +604,9 @@ def cmd_cvcheck(args):
         if not hit:
             lump = next((m for m in lumps if m.group(1) <= role["start"]
                          and m.group(2)[:1].isdigit() and role["end"] and role["end"] <= m.group(2)), None)
+            unverified += 1
             if lump:
-                print(f"  ✓  {label}: inside the lumped block '{lump.group(0)}' (fact base {want})")
+                print(f"  ?  {label}: inside the lumped block '{lump.group(0)}' (fact base {want})")
             else:
                 print(f"  ?  {label}: not found with a date range in the CV (fact base {want})")
             continue
@@ -608,14 +627,18 @@ def cmd_cvcheck(args):
         else:
             print(f"  ✓  {label}: {hit.group(0)}")
     for m in lumps:  # the block's own edges should match the roles it covers
-        covered = [r for r in fact_roles() if r["end"] and m.group(1) <= r["start"] and r["end"] <= m.group(2)]
+        covered = [r for r in roles if r["end"] and m.group(1) <= r["start"] and r["end"] <= m.group(2)]
         if covered and min(r["start"] for r in covered) != m.group(1):
             problems += 1
             print(f"  ✗  lumped block '{m.group(0)}' starts {m.group(1)}, earliest covered role starts "
                   f"{min(r['start'] for r in covered)}")
-    print("dates match the fact base" if not problems else
-          f"{problems} date mismatch(es): fix the CV before sending")
-    sys.exit(1 if problems else 0)
+    if problems:
+        print(f"{problems} date mismatch(es): fix the CV before sending")
+    if unverified:
+        print(f"{unverified} role(s) not independently matched. Review omissions and grouped roles manually.")
+    if problems or unverified:
+        sys.exit(1 if problems else 2)
+    print(f"Dates matched for {len(roles)} parsed role(s). Check for omissions manually.")
 
 
 # ---------------------------------------------------------------------------
@@ -1233,6 +1256,10 @@ def main(argv=None):
     c = sub.add_parser("cvcheck", help="check a CV's dates against profile/facts.md before sending")
     c.add_argument("file", help="CV as .pdf (needs pdftotext), .docx, .md or .txt")
     c.set_defaults(fn=cmd_cvcheck)
+
+    total = sub.add_parser("total", help="calculate a weighted total in active factor order")
+    total.add_argument("scores", nargs="+", type=float)
+    total.set_defaults(fn=cmd_total)
 
     cf = sub.add_parser("config", help="show the active scoring configuration and whether it may score real roles")
     cf.add_argument("--check", action="store_true", help="exit 1 if a personal configuration may not score real roles")

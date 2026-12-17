@@ -11,12 +11,16 @@ issues = []
 tracked = [p for p in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0") if p]
 
 for path in tracked:
-    if path.startswith(("jobs-agent/data/", "jobs-agent/runs/")) and path != "jobs-agent/runs/.gitkeep":
+    if path.startswith(("jobs-agent/data/", "jobs-agent/runs/", "jobs-agent/inbox/")) and path != "jobs-agent/runs/.gitkeep":
         issues.append("Private runtime file tracked: " + path)
-    if path.startswith("jobs-agent/profile/") and path.endswith((".md", ".json")):
-        if not path.endswith((".template.md", ".template.json")):
+    if path.startswith("jobs-agent/profile/"):
+        if path.count("/") != 2 or not path.endswith((".template.md", ".template.json")):
             issues.append("Real profile tracked: " + path)
-    if path in {"jobs-agent/.env", "jobs-agent/dashboard/overrides.json",
+    name = pathlib.Path(path).name
+    if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
+        issues.append("Local environment file tracked: " + path)
+    if path in {"jobs-agent/.claude/settings.local.json", "jobs-agent/dashboard/overrides.json",
+                "jobs-agent/dashboard/preview.html", "jobs-agent/dashboard/roles.json",
                 "jobs-agent/dashboard/process-dates.csv",
                 "jobs-agent/dashboard/sample/screenshot.png"}:
         issues.append("Private or historical artifact tracked: " + path)

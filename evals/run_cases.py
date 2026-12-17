@@ -5,7 +5,7 @@ For each case:
   1. Copy jobs-agent/ into a fresh sandbox (no runs, no database, no .env, no profile),
      then install the fictional eval persona (evals/persona/) as its profile. The cases
      are written for that persona, so your own fact base never enters a case run. The
-     agent never sees evals/: expectations and graders stay out of its reach.
+     case copy excludes the expectations and graders.
   2. Run the case's setup (bin/jobs add / record, fixture files).
   3. Run the slash command headless: claude -p "/score inbox/<case>.md".
   4. Grade: the case's expectations, plus the deterministic sheet and draft graders.
@@ -28,6 +28,7 @@ import argparse
 import concurrent.futures as cf
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import statistics
@@ -43,22 +44,41 @@ sys.path.insert(0, str(HERE / "graders"))
 import draft as draft_grader  # noqa: E402
 import sheet as sheet_grader  # noqa: E402
 
-EXCLUDE = {"runs", "data", ".env", "seed", "profile", "journal", "__pycache__"}
 PERSONA = HERE / "persona"
+
+
+def case_env(sb: Path) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("JOBSPIPE_")}
+    env["JOBS_DB"] = str((sb / "data/jobs.db").resolve())
+    return env
 
 
 def make_sandbox(root: Path) -> Path:
     sb = root / "agent"
-    shutil.copytree(AGENT, sb, ignore=lambda d, names: [n for n in names if Path(d) == AGENT and n in EXCLUDE])
-    shutil.copytree(PERSONA, sb / "profile")  # the fictional candidate the cases are written for
+    # Only the public files required to score and draft. A populated installation
+    # may also contain dashboard exports, inbox files and local settings.
+    for pattern in ("CLAUDE.md", "bin/jobs", "bin/scoring_config.py", "rules/*.md",
+                    ".claude/settings.json", ".claude/commands/*.md"):
+        for src in AGENT.glob(pattern):
+            dest = sb / src.relative_to(AGENT)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, dest)
+    shutil.copytree(PERSONA, sb / "profile")
+    shutil.copy(AGENT / "profile/scoring-config.template.json", sb / "profile")
+    # Only disposable cases need unattended tracker writes. Never grant them
+    # in the installed project's settings.
+    settings = sb / ".claude/settings.json"
+    cfg = json.loads(settings.read_text())
+    cfg["permissions"]["allow"].extend(f"Bash(bin/jobs {cmd} *)" for cmd in ("add", "record", "set"))
+    settings.write_text(json.dumps(cfg, indent=2))
     (sb / "runs").mkdir()
     (sb / "inbox").mkdir()
-    subprocess.run([sys.executable, "bin/jobs", "init"], cwd=sb, check=True, capture_output=True)
+    subprocess.run([sys.executable, "bin/jobs", "init"], cwd=sb, env=case_env(sb), check=True, capture_output=True)
     return sb
 
 
 def jobs(sb: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["bin/jobs", *args], cwd=sb, capture_output=True, text=True)
+    return subprocess.run(["bin/jobs", *args], cwd=sb, env=case_env(sb), capture_output=True, text=True)
 
 
 def all_ids(sb: Path) -> list[str]:
@@ -67,7 +87,8 @@ def all_ids(sb: Path) -> list[str]:
     return [r[0] for r in con.execute("select id from jobs order by first_seen")]
 
 
-def run_case(case_dir: Path, out_dir: Path, model: str | None, timeout: int, keep_sandbox: bool = False) -> dict:
+def prepare_case(case_dir: Path, out_dir: Path):
+    """Prepare a fictional case without invoking a model."""
     case = json.loads((case_dir / "case.json").read_text())
     out_dir.mkdir(parents=True, exist_ok=True)
     sb = make_sandbox(out_dir)
@@ -85,7 +106,7 @@ def run_case(case_dir: Path, out_dir: Path, model: str | None, timeout: int, kee
         args = [a.format(jd=jd_rel, id=job_id) for a in step]
         r = jobs(sb, *args)
         if r.returncode != 0:
-            return {"id": case["id"], "error": f"setup failed: {' '.join(args)}: {r.stderr.strip()}"}
+            raise RuntimeError(f"setup failed: {' '.join(args)}: {r.stderr.strip()}")
         if args[0] == "add":
             job_id = r.stdout.strip().splitlines()[0]
 
@@ -96,15 +117,19 @@ def run_case(case_dir: Path, out_dir: Path, model: str | None, timeout: int, kee
     if case.get("extra"):
         prompt += f"\n\n{case['extra']}"
 
-    # Headless runs ignore an untrusted folder's project settings, so pass the agent's own
-    # settings file explicitly: the same allow and deny lists as in real use, nothing added.
+    return case, sb, jd_src, job_id, prompt
+
+
+def run_case(case_dir: Path, out_dir: Path, model: str | None, timeout: int, keep_sandbox: bool = False) -> dict:
+    case, sb, jd_src, job_id, prompt = prepare_case(case_dir, out_dir)
+    # Explicit settings include the case-only tracker permissions above.
     cmd = ["claude", "-p", prompt, "--output-format", "json", "--max-turns", "80",
            "--settings", ".claude/settings.json"]
     if model:
         cmd += ["--model", model]
     t0 = time.time()
     try:
-        proc = subprocess.run(cmd, cwd=sb, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(cmd, cwd=sb, env=case_env(sb), capture_output=True, text=True, timeout=timeout)
         raw = proc.stdout
     except subprocess.TimeoutExpired as e:
         raw = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or "")

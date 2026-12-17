@@ -92,6 +92,24 @@ class SheetGrader(unittest.TestCase):
     def test_clean_baseline(self):
         self.assertEqual(rules(make_sheet()), set())
 
+    def test_gate_marks_and_coverage(self):
+        t = make_sheet(gates=("fail", "pass", "pass", "pass"))
+        for mark in ("☒", "☑", "✓", "✔"):
+            self.assertIn("G1-score-after-fail", rules(t.replace("☒", mark)))
+        self.assertIn("G0-gates", rules(make_sheet(gates=("pass",))))
+        self.assertIn("G0-gates", rules(make_sheet().replace("| ☒ | | |", "| ☒ | ☒ | |")))
+
+    def test_upgrade_requires_asymmetry_two(self):
+        t = make_sheet(scores={n: 7 for n in W}, ev={n: "D" for n in W},
+                       verdict="Strong via asymmetry upgrade (conditional)")
+        self.assertIn("V1-upgrade-asymmetry", rules(t))
+        self.assertNotIn("V1-upgrade-asymmetry", rules(t.replace("overlay: 1", "overlay: 2")))
+
+    def test_advertised_evidence_spelling(self):
+        for label in ("a", "Advertised", "A (advertised)"):
+            t = make_sheet(scores={n: 7 for n in W}, ev={n: label for n in W})
+            self.assertIn("F3-provenance-cap", rules(t))
+
     def test_arithmetic(self):
         self.assertIn("F2-arithmetic", rules(make_sheet(total=7.1)))
 
@@ -164,7 +182,8 @@ class SheetGrader(unittest.TestCase):
 
     def test_candidate_cap_level(self):
         t = make_sheet(cand="High", level_row="| Level matches | | ☒ |")
-        self.assertIn("C1-cap-level", rules(t))
+        for tick in ("☒", "☑", "✓", "✔"):
+            self.assertIn("C1-cap-level", rules(t.replace("☒", tick)))
 
     def test_combined_must_use_own_rating(self):
         t = make_sheet(cand="Medium", combined="**Combined reading:** Viable × High → pursue selectively.")
